@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Business Scholarship Planner</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17243a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --paper: #ffffff;
+      --canvas: #f4f7fb;
+      --navy: #17365d;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --green: #16794b;
+      --shadow: 0 12px 34px rgba(20, 42, 74, .07);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    header {
+      background: var(--navy);
+      color: white;
+      padding: 30px 24px 34px;
+    }
+    .header-inner, main { width: min(1080px, calc(100% - 40px)); margin: 0 auto; }
+    .eyebrow { color: #bfd5f2; font-size: 12px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; }
+    h1 { margin: 8px 0 6px; font-size: clamp(26px, 4vw, 36px); letter-spacing: -.035em; }
+    header p { margin: 0; color: #d8e4f3; font-size: 15px; }
+    main { padding: 28px 0 54px; }
+    .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .stat, .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+    .stat { padding: 17px 20px; }
+    .stat-label { color: var(--muted); font-size: 13px; font-weight: 600; }
+    .stat-value { margin-top: 5px; font-size: 27px; font-weight: 750; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+    .panel { padding: 22px; margin-bottom: 18px; }
+    .panel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+    h2 { margin: 0; font-size: 18px; letter-spacing: -.02em; }
+    .sub { margin: 5px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .form-grid { display: grid; grid-template-columns: 1.2fr 1.2fr .8fr auto; gap: 14px; align-items: end; }
+    label { display: block; margin-bottom: 7px; color: #34445c; font-size: 12px; font-weight: 700; }
+    select, input {
+      width: 100%; min-height: 43px; border: 1px solid #cbd5e1; border-radius: 8px;
+      background: white; color: var(--ink); padding: 10px 11px; font: inherit; font-size: 14px;
+    }
+    select:focus, input:focus { outline: 3px solid #dbeafe; border-color: var(--blue); }
+    input[readonly] { background: #f8fafc; color: #475569; }
+    button { border: 0; border-radius: 8px; min-height: 42px; padding: 0 16px; background: var(--blue); color: white; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    button:hover { background: #1d4ed8; }
+    button:focus-visible { outline: 3px solid #bfdbfe; outline-offset: 2px; }
+    .remove { min-height: 32px; padding: 0 10px; background: #fff1f2; color: #be123c; font-size: 12px; }
+    .remove:hover { background: #ffe4e6; }
+    .hint { margin: 14px 0 0; color: var(--muted); font-size: 12px; }
+    .empty { padding: 34px 18px; text-align: center; color: var(--muted); font-size: 14px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 650px; }
+    th { padding: 11px 12px; text-align: left; background: #f8fafc; color: #64748b; font-size: 11px; text-transform: uppercase; letter-spacing: .07em; }
+    td { padding: 13px 12px; border-top: 1px solid var(--line); font-size: 13px; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .total-row td { background: #f8fafc; font-weight: 750; }
+    .hours { color: var(--green); font-weight: 750; }
+    .client-code { color: var(--muted); font-size: 11px; display: block; margin-top: 3px; }
+    .notice { display: none; margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: #fff7ed; color: #9a3412; font-size: 13px; }
+    footer { color: #94a3b8; text-align: center; font-size: 11px; padding: 4px 20px 26px; }
+    @media (max-width: 760px) {
+      .form-grid { grid-template-columns: 1fr 1fr; }
+      .form-grid button { width: 100%; }
+    }
+    @media (max-width: 480px) {
+      .header-inner, main { width: min(100% - 28px, 1080px); }
+      header { padding: 25px 0 28px; }
+      .stats { gap: 9px; }
+      .stat { padding: 14px; }
+      .stat-value { font-size: 23px; }
+      .panel { padding: 17px; }
+      .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="eyebrow">Work planning tool</div>
+      <h1>Business Scholarship Planner</h1>
+      <p>Build a simple workload plan and calculate planned hours by department.</p>
+    </div>
+  </header>
+
+  <main>
+    <section class="stats" aria-label="Plan totals">
+      <div class="stat">
+        <div class="stat-label">Total planned hours</div>
+        <div class="stat-value" id="totalHours">0.00</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Work items</div>
+        <div class="stat-value" id="itemCount">0</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Add a work item</h2>
+          <p class="sub">Choose a client and department, then enter the expected work volume.</p>
+        </div>
+      </div>
+      <form id="workForm">
+        <div class="form-grid">
+          <div>
+            <label for="clientSelect">Client</label>
+            <select id="clientSelect" required>
+              <option value="">Select a client</option>
+            </select>
+          </div>
+          <div>
+            <label for="departmentSelect">Department</label>
+            <select id="departmentSelect" required disabled>
+              <option value="">Select a department</option>
+            </select>
+          </div>
+          <div>
+            <label for="volumeInput">Work volume</label>
+            <input id="volumeInput" type="number" min="0" step="any" placeholder="e.g. 250" required>
+          </div>
+          <div>
+            <button type="submit">Add to plan</button>
+          </div>
+        </div>
+        <p class="hint">UPH means units per hour. Planned hours are calculated as work volume ÷ UPH.</p>
+        <div class="notice" id="notice" role="alert"></div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Work plan</h2>
+          <p class="sub">Your entries and calculated hours appear here.</p>
+        </div>
+      </div>
+      <div id="tableArea">
+        <div class="empty">No work items yet. Add your first item above.</div>
+      </div>
+    </section>
+  </main>
+  <footer>Planning calculations are performed in your browser. Entries are not saved to a server.</footer>
+
+  <script>
+    /*
+      HAND-ENTER YOUR CLIENTS AND DEPARTMENTS HERE.
+
+      Example structure (replace the example with your own data):
+      const clientData = {
+        "1001": {
+          name: "Example Client",
+          departments: {
+            "Receiving": { uph: 40 },
+            "Packing": { uph: 75 }
+          }
+        }
+      };
+
+      UPH = units per hour.
+      Keep confidential client information out of a public website.
+    */
+    const clientData = {
+      // Add clients here using the example structure above.
+    };
+
+    const planItems = [];
+    const clientSelect = document.getElementById("clientSelect");
+    const departmentSelect = document.getElementById("departmentSelect");
+    const volumeInput = document.getElementById("volumeInput");
+    const form = document.getElementById("workForm");
+    const notice = document.getElementById("notice");
+
+    function formatNumber(value) {
+      return Number(value).toLocaleString(undefined, { maximumFractionDigits: 2 });
+    }
+
+    function showNotice(message) {
+      notice.textContent = message;
+      notice.style.display = "block";
+    }
+
+    function hideNotice() {
+      notice.textContent = "";
+      notice.style.display = "none";
+    }
+
+    function populateClients() {
+      Object.entries(clientData).forEach(([clientNumber, client]) => {
+        const option = document.createElement("option");
+        option.value = clientNumber;
+        option.textContent = clientNumber + " — " + client.name;
+        clientSelect.appendChild(option);
+      });
+    }
+
+    function populateDepartments() {
+      const client = clientData[clientSelect.value];
+      departmentSelect.innerHTML = '<option value="">Select a department</option>';
+      departmentSelect.disabled = !client;
+      if (!client) return;
+
+      Object.entries(client.departments || {}).forEach(([name, details]) => {
+        const option = document.createElement("option");
+        option.value = name;
+        option.textContent = name + " (UPH: " + formatNumber(details.uph) + ")";
+        departmentSelect.appendChild(option);
+      });
+    }
+
+    function renderPlan() {
+      const tableArea = document.getElementById("tableArea");
+      const total = planItems.reduce((sum, item) => sum + item.hours, 0);
+      document.getElementById("totalHours").textContent = formatNumber(total);
+      document.getElementById("itemCount").textContent = planItems.length;
+
+      if (planItems.length === 0) {
+        tableArea.innerHTML = '<div class="empty">No work items yet. Add your first item above.</div>';
+        return;
+      }
+
+      const rows = planItems.map((item, index) => `
+        <tr>
+          <td>${escapeHtml(item.clientName)}<span class="client-code">Client #${escapeHtml(item.clientNumber)}</span></td>
+          <td>${escapeHtml(item.department)}</td>
+          <td class="num">${formatNumber(item.uph)}</td>
+          <td class="num">${formatNumber(item.volume)}</td>
+          <td class="num hours">${formatNumber(item.hours)}</td>
+          <td class="num"><button class="remove" type="button" data-remove="${index}" aria-label="Remove ${escapeHtml(item.department)} item">Remove</button></td>
+        </tr>
+      `).join("");
+
+      tableArea.innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Client</th><th>Department</th><th class="num">UPH</th>
+              <th class="num">Work volume</th><th class="num">Planned hours</th><th></th>
+            </tr></thead>
+            <tbody>${rows}
+              <tr class="total-row">
+                <td colspan="4">Total planned hours</td>
+                <td class="num hours">${formatNumber(total)}</td>
+                <td></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[char]);
+    }
+
+    clientSelect.addEventListener("change", () => {
+      hideNotice();
+      populateDepartments();
+    });
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      hideNotice();
+      const clientNumber = clientSelect.value;
+      const department = departmentSelect.value;
+      const volume = Number(volumeInput.value);
+      const client = clientData[clientNumber];
+      const details = client && client.departments && client.departments[department];
+
+      if (!client || !details) {
+        showNotice("Select a valid client and department.");
+        return;
+      }
+      if (!Number.isFinite(volume) || volume < 0) {
+        showNotice("Enter a valid work volume of zero or more.");
+        return;
+      }
+      if (!Number.isFinite(Number(details.uph)) || Number(details.uph) <= 0) {
+        showNotice("This department needs a UPH greater than zero in the clientData section.");
+        return;
+      }
+
+      const uph = Number(details.uph);
+      planItems.push({
+        clientNumber,
+        clientName: client.name,
+        department,
+        uph,
+        volume,
+        hours: volume / uph
+      });
+      renderPlan();
+      volumeInput.value = "";
+      volumeInput.focus();
+    });
+
+    document.getElementById("tableArea").addEventListener("click", event => {
+      const button = event.target.closest("[data-remove]");
+      if (!button) return;
+      planItems.splice(Number(button.dataset.remove), 1);
+      renderPlan();
+    });
+
+    populateClients();
+    renderPlan();
+  </script>
+</body>
+</html>
